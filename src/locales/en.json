@@ -9,6 +9,7 @@
 		"exclude": "Exclude",
 		"minimum": "Minimum",
 		"maximum": "Maximum",
+		"maxValue": "The maximum value is {max}",
 		"clear": "Clear",
 		"error": "Error"
 	},
