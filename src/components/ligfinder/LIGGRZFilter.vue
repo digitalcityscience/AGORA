@@ -13,7 +13,7 @@
                     <UFormField
                         :label="$t('common.minimum')"
                         size="sm"
-                        :error="overLimitField === `${key}-min` ? $t('common.maxValue', { max: upperLimit(key, 'min')?.toLocaleString(locale, { minimumFractionDigits: 1 }) }) : undefined"
+                        :error="limitMessage(key, 'min')"
                         @input="checkLimit($event, key, 'min')"
                     >
                         <UInputNumber
@@ -31,7 +31,7 @@
                     <UFormField
                         :label="$t('common.maximum')"
                         size="sm"
-                        :error="overLimitField === `${key}-max` ? $t('common.maxValue', { max: upperLimit(key, 'max')?.toLocaleString(locale, { minimumFractionDigits: 1 }) }) : undefined"
+                        :error="limitMessage(key, 'max')"
                         @input="checkLimit($event, key, 'max')"
                     >
                         <UInputNumber
@@ -53,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from "vue";
+import { nextTick, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import LIGFilterSection from "./LIGFilterSection.vue";
 import { useGrzStore } from "../../store/ligfinder/grz";
@@ -61,13 +61,24 @@ import { useGrzStore } from "../../store/ligfinder/grz";
 type RangeBound = "min" | "max";
 
 const grz = useGrzStore();
-const { locale } = useI18n();
+const { locale, t } = useI18n();
 const validationInProgress = ref(false);
-const overLimitField = ref<string | null>(null);
+const overLimitFields = ref<Record<string, boolean>>({});
+
+// Reset All replaces the whole filter object, so the messages are cleared with it.
+watch(() => grz.grzFilters, () => {
+    overLimitFields.value = {};
+});
 
 function upperLimit(key: string, bound: RangeBound): number | undefined {
     if (!grz.isRatioFilter(key)) return undefined;
     return bound === "min" ? 0.99 : 1;
+}
+
+function limitMessage(key: string, bound: RangeBound): string | undefined {
+    if (!overLimitFields.value[`${key}-${bound}`]) return undefined;
+    const max = upperLimit(key, bound)?.toLocaleString(locale.value, { minimumFractionDigits: 1 });
+    return t("common.maxValue", { max });
 }
 
 // UInputNumber only updates v-model on blur or Enter, so the typed text is read from the input event.
@@ -75,10 +86,8 @@ function checkLimit(event: Event, key: string, bound: RangeBound): void {
     const limit = upperLimit(key, bound);
     if (limit === undefined || !(event.target instanceof HTMLInputElement)) return;
     const text = event.target.value;
-    const value = Number(locale.value === "de" ? text.replace(",", ".") : text.replace(/,/g, ""));
-    const field = `${key}-${bound}`;
-    if (value > limit) overLimitField.value = field;
-    else if (overLimitField.value === field) overLimitField.value = null;
+    const value = Number(locale.value === "de" ? text.replace(/\./g, "").replace(",", ".") : text.replace(/,/g, ""));
+    overLimitFields.value[`${key}-${bound}`] = value > limit;
 }
 
 function validateRangeInput(range: { min: number; max: number }, rangeKey: string): void {
