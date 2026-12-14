@@ -7,11 +7,11 @@
             :description="$t('ligfinder.filter.criteria.advanced.noBlocks')"
         />
 
-        <div v-if="criteriaAdvanced.blocks.length > 0" class="space-y-2">
+        <div v-if="criteriaAdvanced.blocks.length > 0" class="space-y-3">
             <div
                 v-for="(block, index) in criteriaAdvanced.blocks"
                 :key="block.id"
-                class="min-w-0 space-y-1 rounded-md border border-default p-2"
+                class="min-w-0 space-y-1 rounded-md border border-accented bg-elevated/50 p-2 shadow-xs"
             >
                 <div class="flex min-w-0 items-center justify-between gap-2">
                     <h4 class="min-w-0 text-sm font-semibold text-highlighted">
@@ -67,7 +67,7 @@
             />
         </div>
 
-        <div v-if="criteriaAdvanced.draftBlock" class="min-w-0 space-y-2 rounded-md border border-dashed border-primary p-2">
+        <div v-if="criteriaAdvanced.draftBlock" class="min-w-0 space-y-2 rounded-md border-2 border-dashed border-primary bg-primary/5 p-2">
             <div class="flex min-w-0 items-center justify-between gap-2">
                 <span class="text-sm text-muted">{{ $t("ligfinder.filter.criteria.advanced.blockOperatorLabel") }}</span>
                 <URadioGroup
