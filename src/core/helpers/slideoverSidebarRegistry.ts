@@ -12,6 +12,19 @@ export interface SlideoverSidebarController {
 }
 
 const controllers = new Map<string, SlideoverSidebarController>()
+let leftPanelOffsetOwner: string | null = null
+
+// The open left panel covers the map's bottom-left controls, so they are moved right by its width.
+export function setLeftPanelOffset(id: string, width: number): void {
+    leftPanelOffsetOwner = id
+    document.documentElement.style.setProperty("--agora-left-panel-width", `${width}px`)
+}
+
+export function clearLeftPanelOffset(id: string): void {
+    if (leftPanelOffsetOwner !== id) return
+    leftPanelOffsetOwner = null
+    document.documentElement.style.removeProperty("--agora-left-panel-width")
+}
 
 function closeSidebarsOnSide(side: SlideoverSidebarSide, exceptId: string): void {
     controllers.forEach((controller) => {
