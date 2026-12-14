@@ -99,6 +99,10 @@ html, body {
     order: 2;
     border-top: 1px solid #ddd;
   }
+  .maplibregl-ctrl-bottom-left {
+    left: var(--agora-left-panel-width, 0px);
+    transition: left 200ms ease;
+  }
   .maplibregl-ctrl-basemaps {
     display: flex;
     flex-direction: row;

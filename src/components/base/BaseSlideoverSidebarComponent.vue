@@ -15,7 +15,7 @@
         @after:leave="emit('afterClose')"
     >
         <template #content>
-            <section :id="props.id" :data-position="props.side" class="flex h-full min-h-0 flex-col">
+            <section :id="props.id" ref="sectionRef" :data-position="props.side" class="flex h-full min-h-0 flex-col">
                 <header v-if="$slots.header || props.title" class="flex min-h-9 items-center gap-2 border-b border-muted px-3 py-1.5">
                     <div class="min-w-0 flex-1 text-sm font-semibold text-highlighted">
                         <slot name="header">
@@ -49,8 +49,10 @@ import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import {
     type SlideoverSidebarSide,
+    clearLeftPanelOffset,
     openSlideoverSidebar,
     registerSlideoverSidebar,
+    setLeftPanelOffset,
 } from "../../core/helpers/slideoverSidebarRegistry"
 
 interface Props {
@@ -72,6 +74,26 @@ const emit = defineEmits<{
 }>()
 const { t } = useI18n()
 const isOpen = ref(!props.collapsed)
+const sectionRef = ref<HTMLElement | null>(null)
+let resizeObserver: ResizeObserver | undefined
+
+// Keeps the map's bottom-left controls (base map switcher) next to an open left panel.
+watch([sectionRef, () => props.side], ([section, side]) => {
+    resizeObserver?.disconnect()
+    resizeObserver = undefined
+    if (section === null || side !== "left") {
+        clearLeftPanelOffset(props.id)
+        return
+    }
+    resizeObserver = new ResizeObserver(() => {
+        if (isOpen.value) setLeftPanelOffset(props.id, section.offsetWidth)
+    })
+    resizeObserver.observe(section)
+})
+
+watch(isOpen, (open) => {
+    if (!open) clearLeftPanelOffset(props.id)
+})
 
 const contentOffsetClass = computed(() => {
     if (props.side === "left") {
@@ -154,6 +176,8 @@ const unregister = registerSlideoverSidebar({
 })
 
 onBeforeUnmount(() => {
+    resizeObserver?.disconnect()
+    clearLeftPanelOffset(props.id)
     unregister()
 })
 
