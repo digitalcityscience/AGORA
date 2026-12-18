@@ -412,7 +412,7 @@ export const useMapStore = defineStore("map", () => {
 		if (geometry === "Point" || geometry === "MultiPoint") {
 			return "circle";
 		}
-		if (geometry === "LineString" || geometry === "LinearRing") {
+		if (geometry === "LineString" || geometry === "MultiLineString" || geometry === "LinearRing") {
 			return "line";
 		}
 		if (

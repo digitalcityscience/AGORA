@@ -179,6 +179,36 @@ export const useGeoserverStore = defineStore("geoserver", () => {
     return await response.json();
   }
   /**
+   * Reads the geometry type of a layer's first feature through WFS.
+   * Used when GeoServer only reports the generic "Geometry" attribute type.
+   * @param layer - The name of the layer.
+   * @param workspace - The workspace containing the layer.
+   * @returns The GeoJSON geometry type (e.g. "LineString"), or undefined if it cannot be read.
+   */
+  async function getFirstFeatureGeometryType(layer: string, workspace: string): Promise<string | undefined> {
+    const url = new URL(`${import.meta.env.VITE_AGORA_API_BASE_URL}/geoserver/${workspace}/ows`);
+    url.search = new URLSearchParams({
+      service: "WFS",
+      version: "2.0.0",
+      request: "GetFeature",
+      typeNames: `${workspace}:${layer}`,
+      count: "1",
+      outputFormat: "application/json",
+    }).toString();
+    const response = await fetch(url, {
+      method: "GET",
+      redirect: "follow",
+      headers: new Headers({
+        Authorization: `Basic ${auth}`,
+      }),
+    });
+    if (!response.ok) {
+      return undefined;
+    }
+    const data = await response.json() as FeatureCollection;
+    return data.features?.[0]?.geometry?.type;
+  }
+  /**
    * Fetches a list of layers from GeoServer, optionally filtered by workspace.
    * @param workspaceName - The name of the workspace to filter layers by (optional).
    * @returns A Promise that resolves to a GeoserverLayerListResponse containing the list of layers.
@@ -316,6 +346,7 @@ export const useGeoserverStore = defineStore("geoserver", () => {
     layerList,
     workspaceList,
     getLayerDataGeoJSON,
+    getFirstFeatureGeometryType,
     getLayerList,
     getWorkspaceList,
     getLayerInformation,

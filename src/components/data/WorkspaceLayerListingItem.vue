@@ -121,6 +121,19 @@ const dataType = computed(() => {
 })
 
 const mapStore = useMapStore()
+
+// GeoServer reports "Geometry" when the table column has no geometry subtype,
+// so the real type is read from the first feature instead of drawing everything as polygons.
+async function resolveGeometryType(): Promise<string> {
+    if (dataType.value !== "Geometry") return dataType.value
+    try {
+        const featureType = await geoserver.getFirstFeatureGeometryType(layerDetail.value!.featureType.name, props.workspace)
+        return featureType ?? dataType.value
+    } catch {
+        return dataType.value
+    }
+}
+
 function add2Map(): void{
     if (!isNullOrEmpty(layerDetail.value)) {
         if (layerDetail.value!.featureType.name === "parliament_database" || layerDetail.value!.featureType.name === "elbe_wochenblatt"){
@@ -183,12 +196,13 @@ function add2Map(): void{
                 layerDetail.value,
                 undefined,
                 !!(layerDetail.value!.featureType.name === "parliament_database" || layerDetail.value!.featureType.name === "elbe_wochenblatt")
-            ).then(() => {
+            ).then(async () => {
                 if (!isNullOrEmpty(dataType) && !isNullOrEmpty(layerDetail.value)) {
+                    const geometryType = await resolveGeometryType()
                     mapStore.addMapLayer(
                         "geoserver",
                         layerDetail.value!.featureType.name,
-                        mapStore.geometryConversion(dataType.value),
+                        mapStore.geometryConversion(geometryType),
                         !isNullOrEmpty(layerStyling.value) ? { ...layerStyling.value }: undefined,
                         layerDetail.value,
                         `${layerDetail.value!.featureType.name}`,
